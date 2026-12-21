@@ -13,24 +13,30 @@ _PORT = "ports/homeassistant/copper.yaml"
 _ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_one_yaml_file_matches_the_consumer_themes() -> None:
+@pytest.fixture(scope="module")
+def themes() -> dict[str, homeassistant.Theme]:
     outputs = render.outputs()
     assert [path for path in outputs if path.startswith("ports/homeassistant/")] == [_PORT]
-    document = yaml.safe_load(outputs[_PORT])
-    assert list(document) == ["Classic", "Copper", "Midnight"]
-    for theme in document.values():
+    return yaml.safe_load(outputs[_PORT])
+
+
+def test_one_yaml_file_matches_the_consumer_themes(themes: dict[str, homeassistant.Theme]) -> None:
+    assert list(themes) == ["Classic", "Copper", "Midnight"]
+    for theme in themes.values():
         assert list(theme) == ["modes"]
         assert list(theme["modes"]) == ["light", "dark"]
         assert theme["modes"]["light"].keys() == theme["modes"]["dark"].keys()
 
-    assert document == homeassistant.themes()
+    assert themes == homeassistant.themes()
 
 
 @pytest.mark.parametrize("mode", palette.MODES)
 @pytest.mark.parametrize("variant", variants.VARIANTS)
-def test_native_variables_and_copper_colours(variant: variants.Variant, mode: palette.Mode) -> None:
+def test_native_variables_and_copper_colours(
+    themes: dict[str, homeassistant.Theme], variant: variants.Variant, mode: palette.Mode
+) -> None:
     colours = variant.colours(mode, tokens.colours(mode))
-    variables = yaml.safe_load(render.outputs()[_PORT])[variant.name]["modes"][mode]
+    variables = themes[variant.name]["modes"][mode]
     assert variables == {
         "primary-background-color": colours["bg"],
         "lovelace-background": colours["bg"],
@@ -59,7 +65,7 @@ def test_native_variables_and_copper_colours(variant: variants.Variant, mode: pa
     }
 
 
-def test_native_contrast_on_background_card_and_fills() -> None:
+def test_native_contrast_on_background_card_and_fills(themes: dict[str, homeassistant.Theme]) -> None:
     text = ("primary-text", "secondary-text", "disabled-text", "primary", "accent")
     graphics = (
         "state-icon",
@@ -79,7 +85,7 @@ def test_native_contrast_on_background_card_and_fills() -> None:
     pairs["text-primary-color", "primary-color"] = 4.5
     pairs["text-accent-color", "accent-color"] = 4.5
     pairs["mdc-theme-on-secondary", "accent-color"] = 4.5
-    for theme in yaml.safe_load(render.outputs()[_PORT]).values():
+    for theme in themes.values():
         for colours in theme["modes"].values():
             checks = homeassistant.checks(colours)
             assert {(c.foreground, c.background): c.need for c in checks} == pairs
@@ -88,19 +94,32 @@ def test_native_contrast_on_background_card_and_fills() -> None:
                 assert check.passes, check
 
 
-def test_preview_shows_native_contrast_and_colour_vision_for_every_theme() -> None:
+def test_preview_shows_native_contrast_and_colour_vision_for_every_theme(
+    themes: dict[str, homeassistant.Theme],
+) -> None:
     html = preview.page()
-    themes = yaml.safe_load(render.outputs()[_PORT])
     for mode, section in zip(palette.MODES, html.split("copper, dark mode"), strict=True):
         for name, theme in themes.items():
             colours = theme["modes"][mode]
             article = section.split(f'<article data-variant="{name.lower()}">')[1].split("</article>")[0]
             panel = article.split("<summary>Home Assistant theme</summary>")[1].split("</details>")[0]
-            assert f"background: {colours['ha-card-background']}" in panel
-            assert f"background: {colours['accent-color']}; color: {colours['text-accent-color']}" in panel
+            _assert_card(panel.split("<table>", 1)[0], colours)
             cvd, native = re.findall(r"<table>.*?</table>", panel, re.S)
             _assert_colour_vision(cvd, colours)
             _assert_native_contrast(native, colours)
+
+
+def _assert_card(html: str, colours: dict[str, str]) -> None:
+    card = ElementTree.fromstring(html)
+    assert card.get("class") == "card"
+    assert card.get("style") == (
+        f"background: {colours['ha-card-background']}; border: 1px solid {colours['ha-card-border-color']}; "
+        f"color: {colours['primary-text-color']}"
+    )
+    assert [(button.text, button.get("style")) for button in card.findall("span[@class='button']")] == [
+        ("Primary", f"background: {colours['primary-color']}; color: {colours['text-primary-color']}"),
+        ("Accent", f"background: {colours['accent-color']}; color: {colours['text-accent-color']}"),
+    ]
 
 
 def _assert_colour_vision(cvd: str, colours: dict[str, str]) -> None:
@@ -136,16 +155,18 @@ def _assert_native_contrast(native: str, colours: dict[str, str]) -> None:
         ]
 
 
-def test_readme_installs_and_extends_classic_in_both_modes() -> None:
+def test_readme_installs_and_extends_classic_in_both_modes(themes: dict[str, homeassistant.Theme]) -> None:
     readme = (_ROOT / "README.md").read_text(encoding="utf-8")
-    assert _PORT in readme
     section = readme.split("#### Home Assistant\n")[1].split("\n## ")[0]
+    installation = " ".join(section.split("```yaml", 1)[0].split())
+    assert "Copy" in installation and _PORT in installation and "into your themes directory" in installation
+    assert "`themes/`" in installation
     assert "frontend:\n  themes: !include_dir_merge_named themes" in section
     assert "frontend.reload_themes" in section
     assert "profile" in section and "Classic" in section
     example = section.split("```python\n")[1].split("```")[0]
     result = subprocess.run([sys.executable, "-c", example], cwd=_ROOT, check=True, capture_output=True, text=True)
-    original = yaml.safe_load(render.outputs()[_PORT])["Classic"]
+    original = themes["Classic"]
     expected = {mode: colours | {"badge-fill": colours["copper-teal-3"]} for mode, colours in original["modes"].items()}
     assert yaml.safe_load(result.stdout) == {"Custom Classic": {"modes": expected}}
 
