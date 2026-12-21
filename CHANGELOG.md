@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/danielcopper/copper-design/compare/v0.4.0...v0.5.0) (2026-12-21)
+
+
+### Features
+
+* **ports:** offer classic, copper and midnight for web and android ([#37](https://github.com/danielcopper/copper-design/issues/37)) ([124527d](https://github.com/danielcopper/copper-design/commit/124527da0511367f09f9268e42c632c94d78bd41))
+
 ## [0.4.0](https://github.com/danielcopper/copper-design/compare/v0.3.0...v0.4.0) (2026-11-23)
 
 
