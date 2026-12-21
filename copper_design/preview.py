@@ -2,9 +2,7 @@
 colour scheme, per mode.
 
 The page is for judging the look before a release; it is written to a path the
-caller names and not committed. The contrast checks are copper_design.contrast's
-and copper_design.material's; the herdr panels are drawn as herdr resolves the
-theme (copper_design.herdr).
+caller names and not committed.
 """
 
 import json
@@ -120,7 +118,6 @@ def _variant_data(
 def mode_data(
     mode_tokens: tokens.ModeTokens, herdr_theme: dict[str, Any], colours_by_mode: material.ColoursByMode
 ) -> dict[str, Any]:
-    """Everything the page shows for one mode; its Material 3 scheme takes from both modes' colours."""
     colours = mode_tokens.colours
     named = [*(name for name in mode_tokens.bases if name != palette.NEUTRAL), *contrast.STATES]
     return {

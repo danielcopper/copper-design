@@ -97,7 +97,6 @@ def _arguments(block: str) -> list[tuple[str, str]]:
 
 
 def _expected_names(mode: palette.Mode) -> list[str]:
-    """The port names of one mode's tokens in their order: each base colour and its steps, then the roles."""
     loaded = tokens.load(mode)
     named = [name for base in loaded.bases for name in (base, *(f"{base}-{step}" for step in range(1, 13)))]
     return [*named, *loaded.roles, "second-accent", "on-second-accent"]
@@ -108,15 +107,14 @@ def _by_mode() -> dict[palette.Mode, Mapping[str, str]]:
     return {mode: tokens.colours(mode) for mode in palette.MODES}
 
 
-def _copper_colours() -> dict[str, dict[str, str]]:
-    """CopperColors.kt's values: per mode, each property and its ``#rrggbb``."""
+def _classic_colours() -> dict[str, dict[str, str]]:
     text = (_KOTLIN / "CopperColors.kt").read_text(encoding="utf-8")
     result: dict[str, dict[str, str]] = {}
     for mode in palette.MODES:
         body = re.search(
             rf"^    private sealed class {mode.capitalize()} : CopperColors\(\) \{{\n(.*?)^    \}}$", text, re.M | re.S
         )
-        assert body, f"no object for {mode} mode"
+        assert body, f"no sealed class for {mode} mode"
         overrides = []
         for line in body[1].split("\n\n")[0].splitlines():
             match = re.fullmatch(r"        override val (\w+) = (.+)", line)
@@ -151,7 +149,7 @@ def test_copper_colors_declares_every_colour_it_sets() -> None:
     text = (_KOTLIN / "CopperColors.kt").read_text(encoding="utf-8")
     declared = re.findall(r"^    abstract val (\w+): Color$", text, re.MULTILINE)
     assert len(declared) == len(set(declared))
-    for mode, values in _copper_colours().items():
+    for mode, values in _classic_colours().items():
         assert list(values) == declared, mode
 
 
@@ -165,7 +163,7 @@ def test_copper_colors_light_and_dark_are_the_modes_objects() -> None:
 def test_copper_colors_carries_exactly_the_named_colours_and_roles(mode: palette.Mode) -> None:
     colours = variants.CLASSIC.colours(mode, tokens.colours(mode))
     expected = {render.kotlin_name(name): colours[name] for name in _expected_names(mode)}
-    assert _copper_colours()[mode] == expected
+    assert _classic_colours()[mode] == expected
 
 
 @pytest.mark.parametrize("mode", palette.MODES)
@@ -219,7 +217,7 @@ def test_each_scheme_sets_every_material3_role_exactly_once(mode: palette.Mode) 
 
 @pytest.mark.parametrize("mode", palette.MODES)
 def test_each_scheme_role_is_the_colour_the_mapping_names(mode: palette.Mode) -> None:
-    colours = _copper_colours()
+    colours = _classic_colours()
     by_mode = _by_mode()
     arguments = _schemes()[mode]
     assert [name for name, _ in arguments] == list(material.ROLES)
@@ -406,7 +404,7 @@ def test_compose_variant_choices_and_defaults() -> None:
 @pytest.mark.parametrize("mode", palette.MODES)
 def test_compose_variants_use_the_shared_colours(mode: palette.Mode) -> None:
     text = (_KOTLIN / "CopperColors.kt").read_text(encoding="utf-8")
-    base = _copper_colours()[mode]
+    base = _classic_colours()[mode]
     assert f"object Classic : {mode.capitalize()}()\n" in text
     for variant in variants.VARIANTS[1:]:
         body = text.split(f"object {variant.name} : {mode.capitalize()}() {{\n")[1].split("        }")[0]

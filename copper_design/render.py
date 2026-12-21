@@ -47,8 +47,6 @@ BOTH_MODES_OUTPUTS: tuple[tuple[str, str, ExtraContext | None], ...] = (
     (f"{KOTLIN}/CopperColors.kt", "CopperColors.kt.j2", None),
     (f"{KOTLIN}/CopperColorScheme.kt", "CopperColorScheme.kt.j2", material.template_context),
 )
-"""What `render` writes once, from both modes' tokens: a path below the output root, the template and what else
-it gets."""
 
 
 class RenderError(ValueError):
@@ -99,7 +97,6 @@ def android_colour(hex_colour: str) -> str:
 
 
 def context(mode_tokens: tokens.ModeTokens) -> dict[str, Any]:
-    """What every template gets: the mode, its colours by name, the base colours in palette order, the roles."""
     return {
         "mode": mode_tokens.mode,
         "c": mode_tokens.colours,

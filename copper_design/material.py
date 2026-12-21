@@ -273,12 +273,10 @@ def resolve(role: Role, mode: Mode, colours: ColoursByMode, variant: Variant = C
 
 
 def resolved(mode: Mode, colours: ColoursByMode, variant: Variant = CLASSIC) -> dict[Role, Resolved]:
-    """Every Material role's colour in one mode, in ROLES's order."""
     return {role: resolve(role, mode, colours, variant) for role in ROLES}
 
 
 def scheme(mode: Mode, colours: ColoursByMode, variant: Variant = CLASSIC) -> dict[Role, str]:
-    """One mode's colour scheme: every Material role, in ROLES's order, as ``#rrggbb``."""
     return {role: colour.hex for role, colour in resolved(mode, colours, variant).items()}
 
 

@@ -8,7 +8,6 @@
     <color name="{{ (name ~ '-' ~ step) | android_name }}">{{ c[name ~ '-' ~ step] | android_colour }}</color>
 {%- endfor %}
 {%- endfor %}
-    <!-- The roles -->
 {%- for role in roles %}
     <color name="{{ role | android_name }}">{{ c[role] | android_colour }}</color>
 {%- endfor %}
