@@ -8,7 +8,6 @@ import androidx.compose.material3.lightColorScheme
 
 /** Material 3's colour scheme (material3 1.4.0) from copper's colours, for light and for dark mode. */
 object CopperColorScheme {
-    /** The light colour scheme. */
     val light: ColorScheme =
         lightColorScheme(
             primary = CopperColors.light.accent,
@@ -61,7 +60,54 @@ object CopperColorScheme {
             onTertiaryFixedVariant = CopperColors.light.violet11,
         )
 
-    /** The dark colour scheme. */
+    private val copperLight: ColorScheme =
+        light.copy(
+            primary = CopperColors.light.orange12,
+            onPrimary = CopperColors.light.neutral1,
+            primaryContainer = CopperColors.light.orange4,
+            onPrimaryContainer = CopperColors.light.orange12,
+            inversePrimary = CopperColors.dark.orange9,
+            tertiary = CopperColors.light.blue9,
+            tertiaryContainer = CopperColors.light.blue4,
+            onTertiaryContainer = CopperColors.light.blue12,
+            surfaceTint = CopperColors.light.orange12,
+            primaryFixed = CopperColors.light.orange3,
+            primaryFixedDim = CopperColors.light.orange4,
+            onPrimaryFixed = CopperColors.light.orange12,
+            onPrimaryFixedVariant = CopperColors.light.orange12,
+            tertiaryFixed = CopperColors.light.blue3,
+            tertiaryFixedDim = CopperColors.light.blue4,
+            onTertiaryFixed = CopperColors.light.blue12,
+            onTertiaryFixedVariant = CopperColors.light.blue11,
+        )
+
+    private val midnightLight: ColorScheme =
+        light.copy(
+            primary = CopperColors.light.violet11,
+            onPrimary = CopperColors.light.neutral1,
+            primaryContainer = CopperColors.light.violet4,
+            onPrimaryContainer = CopperColors.light.violet12,
+            inversePrimary = CopperColors.dark.violet9,
+            tertiary = CopperColors.light.orange12,
+            tertiaryContainer = CopperColors.light.orange4,
+            onTertiaryContainer = CopperColors.light.orange12,
+            surfaceTint = CopperColors.light.violet11,
+            primaryFixed = CopperColors.light.violet3,
+            primaryFixedDim = CopperColors.light.violet4,
+            onPrimaryFixed = CopperColors.light.violet12,
+            onPrimaryFixedVariant = CopperColors.light.violet11,
+            tertiaryFixed = CopperColors.light.orange3,
+            tertiaryFixedDim = CopperColors.light.orange4,
+            onTertiaryFixed = CopperColors.light.orange12,
+            onTertiaryFixedVariant = CopperColors.light.orange12,
+        )
+
+    fun light(variant: CopperVariant): ColorScheme = when (variant) {
+        CopperVariant.Classic -> light
+        CopperVariant.Copper -> copperLight
+        CopperVariant.Midnight -> midnightLight
+    }
+
     val dark: ColorScheme =
         darkColorScheme(
             primary = CopperColors.dark.accent,
@@ -113,4 +159,54 @@ object CopperColorScheme {
             onTertiaryFixed = CopperColors.light.violet12,
             onTertiaryFixedVariant = CopperColors.light.violet11,
         )
+
+    private val copperDark: ColorScheme =
+        dark.copy(
+            primary = CopperColors.dark.orange9,
+            onPrimary = CopperColors.dark.orange1,
+            primaryContainer = CopperColors.dark.orange4,
+            onPrimaryContainer = CopperColors.dark.orange12,
+            inversePrimary = CopperColors.light.orange12,
+            tertiary = CopperColors.dark.blue9,
+            onTertiary = CopperColors.dark.blue1,
+            tertiaryContainer = CopperColors.dark.blue4,
+            onTertiaryContainer = CopperColors.dark.blue12,
+            surfaceTint = CopperColors.dark.orange9,
+            primaryFixed = CopperColors.light.orange3,
+            primaryFixedDim = CopperColors.light.orange4,
+            onPrimaryFixed = CopperColors.light.orange12,
+            onPrimaryFixedVariant = CopperColors.light.orange12,
+            tertiaryFixed = CopperColors.light.blue3,
+            tertiaryFixedDim = CopperColors.light.blue4,
+            onTertiaryFixed = CopperColors.light.blue12,
+            onTertiaryFixedVariant = CopperColors.light.blue11,
+        )
+
+    private val midnightDark: ColorScheme =
+        dark.copy(
+            primary = CopperColors.dark.violet9,
+            onPrimary = CopperColors.dark.violet1,
+            primaryContainer = CopperColors.dark.violet4,
+            onPrimaryContainer = CopperColors.dark.violet12,
+            inversePrimary = CopperColors.light.violet11,
+            tertiary = CopperColors.dark.orange9,
+            onTertiary = CopperColors.dark.orange1,
+            tertiaryContainer = CopperColors.dark.orange4,
+            onTertiaryContainer = CopperColors.dark.orange12,
+            surfaceTint = CopperColors.dark.violet9,
+            primaryFixed = CopperColors.light.violet3,
+            primaryFixedDim = CopperColors.light.violet4,
+            onPrimaryFixed = CopperColors.light.violet12,
+            onPrimaryFixedVariant = CopperColors.light.violet11,
+            tertiaryFixed = CopperColors.light.orange3,
+            tertiaryFixedDim = CopperColors.light.orange4,
+            onTertiaryFixed = CopperColors.light.orange12,
+            onTertiaryFixedVariant = CopperColors.light.orange12,
+        )
+
+    fun dark(variant: CopperVariant): ColorScheme = when (variant) {
+        CopperVariant.Classic -> dark
+        CopperVariant.Copper -> copperDark
+        CopperVariant.Midnight -> midnightDark
+    }
 }

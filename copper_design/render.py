@@ -9,7 +9,7 @@ from typing import Any
 
 from jinja2 import Environment, PackageLoader, StrictUndefined, TemplateSyntaxError, select_autoescape
 
-from copper_design import herdr, material, palette, tokens
+from copper_design import herdr, material, palette, tokens, variants
 
 type PerMode = Mapping[palette.Mode, str]
 """A path below the output root for each mode."""
@@ -43,6 +43,7 @@ type ExtraContext = Callable[[material.ColoursByMode], dict[str, Any]]
 
 KOTLIN = "ports/android/kotlin/dev/cupr/design"
 BOTH_MODES_OUTPUTS: tuple[tuple[str, str, ExtraContext | None], ...] = (
+    ("ports/web/copper.css", "copper.css.j2", None),
     (f"{KOTLIN}/CopperColors.kt", "CopperColors.kt.j2", None),
     (f"{KOTLIN}/CopperColorScheme.kt", "CopperColorScheme.kt.j2", material.template_context),
 )
@@ -59,10 +60,8 @@ def environment() -> Environment:
 
     Autoescaping is on for the HTML, SVG and XML templates and off for the
     JSON template, which writes every value through the ``tojson`` filter
-    instead (tests/test_render.py holds it to that), and for the Kotlin
-    templates, which write only token names, modes, Material role names, the
-    material3 version and colours, none of them with a character Kotlin would
-    need escaped.
+    instead (tests/test_render.py holds it to that), and for the CSS and Kotlin
+    templates, which write known identifiers, a version and colours.
     """
     env = Environment(
         loader=PackageLoader("copper_design", "templates"),
@@ -106,6 +105,7 @@ def context(mode_tokens: tokens.ModeTokens) -> dict[str, Any]:
         "c": mode_tokens.colours,
         "bases": list(mode_tokens.bases),
         "roles": list(mode_tokens.roles),
+        "variants": variants.VARIANTS,
     }
 
 

@@ -130,4 +130,19 @@
     <color name="copper_warning">#FFC17C54</color>
     <color name="copper_error">#FFB15B72</color>
     <color name="copper_info">#FF3A8F8F</color>
+    <!-- Classic -->
+    <color name="copper_second_accent">#FF8159A7</color>
+    <color name="copper_on_second_accent">#FFFFFAF3</color>
+    <!-- Copper -->
+    <color name="copper_copper_second_accent">#FF1C689E</color>
+    <color name="copper_copper_on_second_accent">#FFFFFAF3</color>
+    <color name="copper_copper_accent">#FF985A35</color>
+    <color name="copper_copper_on_accent">#FFFFFAF3</color>
+    <color name="copper_copper_warning">#FFA2773B</color>
+    <!-- Midnight -->
+    <color name="copper_midnight_second_accent">#FF985A35</color>
+    <color name="copper_midnight_on_second_accent">#FFFFFAF3</color>
+    <color name="copper_midnight_accent">#FF8159A7</color>
+    <color name="copper_midnight_on_accent">#FFFFFAF3</color>
+    <color name="copper_midnight_warning">#FFA2773B</color>
 </resources>

@@ -5,10 +5,8 @@ package dev.cupr.design
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-/**
- * copper's colours in one mode: every named colour, a base colour's main value (its step 9) and its
- * steps 1-12, and every role. [light] and [dark] are the two modes.
- */
+enum class CopperVariant { Classic, Copper, Midnight }
+
 @Immutable
 sealed class CopperColors {
     abstract val neutral: Color
@@ -131,8 +129,10 @@ sealed class CopperColors {
     abstract val warning: Color
     abstract val error: Color
     abstract val info: Color
+    abstract val secondAccent: Color
+    abstract val onSecondAccent: Color
 
-    private object Light : CopperColors() {
+    private sealed class Light : CopperColors() {
         override val neutral = Color(0xFF918C9E)
         override val neutral1 = Color(0xFFFFFAF3)
         override val neutral2 = Color(0xFFFAF4ED)
@@ -253,9 +253,29 @@ sealed class CopperColors {
         override val warning = Color(0xFFC17C54)
         override val error = Color(0xFFB15B72)
         override val info = Color(0xFF3A8F8F)
+        override val secondAccent = Color(0xFF8159A7)
+        override val onSecondAccent = Color(0xFFFFFAF3)
+
+        object Classic : Light()
+
+        object Copper : Light() {
+            override val secondAccent = blue9
+            override val onSecondAccent = neutral1
+            override val accent = orange11
+            override val onAccent = neutral1
+            override val warning = yellow11
+        }
+
+        object Midnight : Light() {
+            override val secondAccent = orange11
+            override val onSecondAccent = neutral1
+            override val accent = violet10
+            override val onAccent = neutral1
+            override val warning = yellow11
+        }
     }
 
-    private object Dark : CopperColors() {
+    private sealed class Dark : CopperColors() {
         override val neutral = Color(0xFF8885A3)
         override val neutral1 = Color(0xFF14121D)
         override val neutral2 = Color(0xFF191724)
@@ -376,13 +396,43 @@ sealed class CopperColors {
         override val warning = Color(0xFFEEA67D)
         override val error = Color(0xFFEE91A9)
         override val info = Color(0xFF89DCDB)
+        override val secondAccent = Color(0xFFC59CEF)
+        override val onSecondAccent = Color(0xFF151219)
+
+        object Classic : Dark()
+
+        object Copper : Dark() {
+            override val secondAccent = blue9
+            override val onSecondAccent = blue1
+            override val accent = orange9
+            override val onAccent = orange1
+            override val warning = yellow9
+        }
+
+        object Midnight : Dark() {
+            override val secondAccent = orange9
+            override val onSecondAccent = orange1
+            override val accent = violet9
+            override val onAccent = violet1
+            override val warning = yellow9
+        }
     }
 
     companion object {
-        /** copper's light mode. */
-        val light: CopperColors get() = Light
+        val light: CopperColors get() = Light.Classic
 
-        /** copper's dark mode. */
-        val dark: CopperColors get() = Dark
+        fun light(variant: CopperVariant): CopperColors = when (variant) {
+            CopperVariant.Classic -> Light.Classic
+            CopperVariant.Copper -> Light.Copper
+            CopperVariant.Midnight -> Light.Midnight
+        }
+
+        val dark: CopperColors get() = Dark.Classic
+
+        fun dark(variant: CopperVariant): CopperColors = when (variant) {
+            CopperVariant.Classic -> Dark.Classic
+            CopperVariant.Copper -> Dark.Copper
+            CopperVariant.Midnight -> Dark.Midnight
+        }
     }
 }

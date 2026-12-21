@@ -283,17 +283,24 @@ def scheme(mode: Mode, colours: ColoursByMode, variant: Variant = CLASSIC) -> di
 
 
 def template_context(colours: ColoursByMode) -> dict[str, Any]:
-    """What the colour scheme template gets: the material3 version and per mode each role's mode and copper name."""
-    return {
-        "material3": MATERIAL3,
-        "schemes": [
+    schemes = []
+    for mode in MODES:
+        classic = resolved(mode, colours)
+        copies = {}
+        for variant in VARIANTS[1:]:
+            copies[variant.name] = [
+                (role, colour.mode, colour.name)
+                for role, colour in resolved(mode, colours, variant).items()
+                if colour != classic[role]
+            ]
+        schemes.append(
             {
                 "mode": mode,
-                "roles": [(role, colour.mode, colour.name) for role, colour in resolved(mode, colours).items()],
+                "roles": [(role, colour.mode, colour.name) for role, colour in classic.items()],
+                "copies": copies,
             }
-            for mode in MODES
-        ],
-    }
+        )
+    return {"material3": MATERIAL3, "schemes": schemes}
 
 
 def checks(colour_scheme: Mapping[Role, str]) -> list[contrast.Check]:
