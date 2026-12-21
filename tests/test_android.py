@@ -420,7 +420,8 @@ def test_compose_variants_use_the_shared_colours(mode: palette.Mode) -> None:
         overrides = {}
         for line in body.splitlines():
             match = re.fullmatch(r"            override val (\w+) = (\w+)", line)
-            assert match and match[1] not in overrides
+            assert match, line
+            assert match[1] not in overrides
             overrides[match[1]] = base[match[2]]
         expected = variant.colours(mode, tokens.colours(mode))
         assert base | overrides == {render.kotlin_name(name): colour for name, colour in expected.items()}

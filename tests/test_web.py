@@ -21,7 +21,8 @@ def _rules(text: str, mode: palette.Mode, root: str) -> None:
             if line.strip() == f"color-scheme: {mode};":
                 continue
             match = re.fullmatch(r"\s*--copper-([a-z0-9-]+): (#[a-f0-9]{6});", line)
-            assert match and match[1] not in declarations
+            assert match, line
+            assert match[1] not in declarations
             declarations[match[1]] = match[2]
         if variant == variants.CLASSIC:
             assert f"color-scheme: {mode};" in body
