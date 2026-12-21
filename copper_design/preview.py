@@ -1,17 +1,10 @@
-"""The preview page: palette, roles, their contrast, colour-blindness views, the herdr theme and the Material 3
-colour scheme, per mode.
-
-The page is for judging the look before a release; it is written to a path the
-caller names and not committed.
-"""
-
 import json
 from collections.abc import Mapping
 from typing import Any
 
 from coloraide import Color
 
-from copper_design import contrast, herdr, material, palette, render, tokens, variants
+from copper_design import contrast, herdr, homeassistant, material, palette, render, tokens, variants
 
 CVD = ("protan", "deutan", "tritan")
 
@@ -88,6 +81,21 @@ def _cvd(colours: Mapping[str, str], names: list[str]) -> dict[str, Any]:
     }
 
 
+def _homeassistant_data(mode: palette.Mode, colours: Mapping[str, str]) -> dict[str, Any]:
+    theme = homeassistant.variables(mode, colours)
+    checks = homeassistant.checks(theme)
+    names = ["primary", "accent", "state-inactive", "state-light-active", *contrast.STATES]
+    return {
+        "c": theme,
+        "cvd": _cvd({name: theme[f"{name}-color"] for name in names}, names),
+        "rows": [
+            {"name": name, "hex": value, "checks": [check for check in checks if check.foreground == name]}
+            for name, value in theme.items()
+            if not name.startswith("copper-")
+        ],
+    }
+
+
 def _variant_data(
     variant: variants.Variant, loaded: tokens.ModeTokens, by_mode: material.ColoursByMode
 ) -> dict[str, Any]:
@@ -102,6 +110,7 @@ def _variant_data(
         "c": colours,
         "cvd": _cvd(colours, ["accent", "second-accent", *contrast.STATES]),
         "material": material_data(loaded.mode, by_mode, variant),
+        "homeassistant": _homeassistant_data(loaded.mode, colours),
         "roles": [
             {
                 "name": role,

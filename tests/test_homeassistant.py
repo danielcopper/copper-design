@@ -1,7 +1,10 @@
+import re
+import xml.etree.ElementTree as ElementTree
+
 import pytest
 import yaml
 
-from copper_design import homeassistant, palette, render, tokens, variants
+from copper_design import contrast, homeassistant, palette, preview, render, tokens, variants
 
 _PORT = "ports/homeassistant/copper.yaml"
 
@@ -50,3 +53,80 @@ def test_native_variables_and_copper_colours(variant: variants.Variant, mode: pa
         "info-color": colours["info"],
         **{f"copper-{name}": value for name, value in colours.items()},
     }
+
+
+def test_native_contrast_on_background_card_and_fills() -> None:
+    text = ("primary-text", "secondary-text", "disabled-text", "primary", "accent")
+    graphics = (
+        "state-icon",
+        "state-active",
+        "state-inactive",
+        "state-light-active",
+        "success",
+        "warning",
+        "error",
+        "info",
+    )
+    pairs = {
+        (f"{key}-color", backdrop): 4.5 if key in text else 3.0
+        for key in (*text, *graphics)
+        for backdrop in ("primary-background-color", "card-background-color")
+    }
+    pairs["text-primary-color", "primary-color"] = 4.5
+    pairs["text-accent-color", "accent-color"] = 4.5
+    pairs["mdc-theme-on-secondary", "accent-color"] = 4.5
+    for theme in yaml.safe_load(render.outputs()[_PORT]).values():
+        for colours in theme["modes"].values():
+            checks = homeassistant.checks(colours)
+            assert {(c.foreground, c.background): c.need for c in checks} == pairs
+            for check in checks:
+                assert check.ratio == contrast.ratio(colours[check.foreground], colours[check.background])
+                assert check.passes, check
+
+
+def test_preview_shows_native_contrast_and_colour_vision_for_every_theme() -> None:
+    html = preview.page()
+    themes = yaml.safe_load(render.outputs()[_PORT])
+    for mode, section in zip(palette.MODES, html.split("copper, dark mode"), strict=True):
+        for name, theme in themes.items():
+            colours = theme["modes"][mode]
+            article = section.split(f'<article data-variant="{name.lower()}">')[1].split("</article>")[0]
+            panel = article.split("<summary>Home Assistant theme</summary>")[1].split("</details>")[0]
+            assert f"background: {colours['ha-card-background']}" in panel
+            assert f"background: {colours['accent-color']}; color: {colours['text-accent-color']}" in panel
+            cvd, native = re.findall(r"<table>.*?</table>", panel, re.S)
+            _assert_colour_vision(cvd, colours)
+            _assert_native_contrast(native, colours)
+
+
+def _assert_colour_vision(cvd: str, colours: dict[str, str]) -> None:
+    for kind in ("normal", *preview.CVD):
+        row = cvd.split(f"<tr><th>{kind}</th>")[1].split("</tr>")[0]
+        names = [
+            "primary",
+            "accent",
+            "state-inactive",
+            "state-light-active",
+            "success",
+            "warning",
+            "error",
+            "info",
+        ]
+        expected = [colours[f"{key}-color"] for key in names]
+        if kind != "normal":
+            expected = [preview.simulate(value, kind) for value in expected]
+        assert re.findall(r"background: (#[0-9a-f]{6})", row) == expected
+
+
+def _assert_native_contrast(native: str, colours: dict[str, str]) -> None:
+    rows = ElementTree.fromstring(native).findall("tr")[1:]
+    assert {row[0].text: row[2].text for row in rows} == {
+        key: value for key, value in colours.items() if not key.startswith("copper-")
+    }
+    checks = homeassistant.checks(colours)
+    for row in rows:
+        assert [span.text for span in row[-1].findall("span")] == [
+            f"{check.ratio:.2f} on {check.background} (needs {check.need})"
+            for check in checks
+            if check.foreground == row[0].text
+        ]
