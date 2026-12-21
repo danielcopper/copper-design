@@ -102,7 +102,7 @@ object CopperColorScheme {
             onTertiaryFixedVariant = CopperColors.light.orange12,
         )
 
-    fun light(variant: CopperVariant): ColorScheme = when (variant) {
+    fun lightFor(variant: CopperVariant): ColorScheme = when (variant) {
         CopperVariant.Classic -> light
         CopperVariant.Copper -> copperLight
         CopperVariant.Midnight -> midnightLight
@@ -204,7 +204,7 @@ object CopperColorScheme {
             onTertiaryFixedVariant = CopperColors.light.orange12,
         )
 
-    fun dark(variant: CopperVariant): ColorScheme = when (variant) {
+    fun darkFor(variant: CopperVariant): ColorScheme = when (variant) {
         CopperVariant.Classic -> dark
         CopperVariant.Copper -> copperDark
         CopperVariant.Midnight -> midnightDark

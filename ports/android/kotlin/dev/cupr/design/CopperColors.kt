@@ -421,7 +421,7 @@ sealed class CopperColors {
     companion object {
         val light: CopperColors get() = Light.Classic
 
-        fun light(variant: CopperVariant): CopperColors = when (variant) {
+        fun lightFor(variant: CopperVariant): CopperColors = when (variant) {
             CopperVariant.Classic -> Light.Classic
             CopperVariant.Copper -> Light.Copper
             CopperVariant.Midnight -> Light.Midnight
@@ -429,7 +429,7 @@ sealed class CopperColors {
 
         val dark: CopperColors get() = Dark.Classic
 
-        fun dark(variant: CopperVariant): CopperColors = when (variant) {
+        fun darkFor(variant: CopperVariant): CopperColors = when (variant) {
             CopperVariant.Classic -> Dark.Classic
             CopperVariant.Copper -> Dark.Copper
             CopperVariant.Midnight -> Dark.Midnight

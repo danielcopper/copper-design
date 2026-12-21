@@ -2,6 +2,7 @@
 
 import json
 import re
+import xml.etree.ElementTree as ElementTree
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -226,6 +227,21 @@ def test_the_preview_shows_colour_blindness_views_of_the_hues_and_states(mode: p
     assert names == [*hues, "success", "warning", "error", "info"]
 
 
+def _assert_role_contrast(card: str, mode: palette.Mode, colours: Mapping[str, str]) -> None:
+    table = ElementTree.fromstring(card.split("<summary>Roles and contrast</summary>")[1].split("</details>")[0])
+    rows = table.findall("tr")[1:]
+    roles = [*tokens.load(mode).roles, "second-accent", "on-second-accent"]
+    assert [row[0].text for row in rows] == roles
+    checks = variants.checks(colours)
+    for role, row in zip(roles, rows, strict=True):
+        assert [span.text for span in row[-1].findall("span")] == [
+            f"{check.ratio:.2f} on {check.background} (needs {check.need})"
+            + (" exception" if not check.passes and check.exception else "")
+            for check in checks
+            if check.foreground == role
+        ], (mode, role)
+
+
 def test_preview_shows_contrast_and_colour_blindness_for_each_variant() -> None:
     html = preview.page()
     for mode, section in zip(palette.MODES, html.split("copper, dark mode"), strict=True):
@@ -234,8 +250,7 @@ def test_preview_shows_contrast_and_colour_blindness_for_each_variant() -> None:
         for variant, (_, card) in zip(variants.VARIANTS, cards, strict=True):
             colours = variant.colours(mode, tokens.colours(mode))
             assert f"<h3>{variant.name}</h3>" in card
-            for check in variants.checks(colours):
-                assert f"{check.ratio:.2f} on {check.background} (needs {check.need})" in card
+            _assert_role_contrast(card, mode, colours)
             for kind in ("normal", *preview.CVD):
                 row = card.split(f"<tr><th>{kind}</th>")[1].split("</tr>")[0]
                 names = ["accent", "second-accent", "success", "warning", "error", "info"]
@@ -331,6 +346,7 @@ def test_readme_shows_how_to_select_app_variants() -> None:
     assert 'data-theme="dark"' in readme
     assert "var(--copper-on-accent)" in readme
     assert "CopperVariant.Midnight" in readme
-    assert "CopperColors.light(variant)" in readme
-    assert "CopperColorScheme.dark(variant)" in readme
+    for mode in palette.MODES:
+        assert f"CopperColors.{mode}For(variant)" in readme
+        assert f"CopperColorScheme.{mode}For(variant)" in readme
     assert "@color/copper_midnight_accent" in readme

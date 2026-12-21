@@ -386,19 +386,28 @@ def test_every_pair_of_a_colour_and_the_text_on_it_in_pairs_reaches_4_5_to_1(mod
     assert not short, f"{mode}: {short}"
 
 
+def _choices(text: str, mode: palette.Mode, result: str) -> list[str]:
+    assert f"fun {mode}(" not in text
+    signature = f"fun {mode}For(variant: CopperVariant): {result} = when (variant) {{"
+    assert text.count(signature) == 1
+    body = text.split(signature)[1].split("}", 1)[0]
+    return [line.strip() for line in body.strip().splitlines()]
+
+
 def test_compose_variant_choices_and_defaults() -> None:
     text = (_KOTLIN / "CopperColors.kt").read_text(encoding="utf-8")
     assert "enum class CopperVariant { Classic, Copper, Midnight }" in text
     schemes = (_KOTLIN / "CopperColorScheme.kt").read_text(encoding="utf-8")
     for mode in palette.MODES:
         assert f"val {mode}: ColorScheme =\n        {mode}ColorScheme(" in schemes
-        assert f"fun {mode}(variant: CopperVariant): CopperColors = when (variant)" in text
-        assert f"fun {mode}(variant: CopperVariant): ColorScheme = when (variant)" in schemes
-        for variant in variants.VARIANTS:
-            branch = f"CopperVariant.{variant.name} -> "
-            assert branch + f"{mode.capitalize()}.{variant.name}\n" in text
-            value = mode if variant == variants.CLASSIC else variant.name.lower() + mode.capitalize()
-            assert branch + value + "\n" in schemes
+        assert _choices(text, mode, "CopperColors") == [
+            f"CopperVariant.{variant.name} -> {mode.capitalize()}.{variant.name}" for variant in variants.VARIANTS
+        ]
+        assert _choices(schemes, mode, "ColorScheme") == [
+            f"CopperVariant.Classic -> {mode}",
+            f"CopperVariant.Copper -> copper{mode.capitalize()}",
+            f"CopperVariant.Midnight -> midnight{mode.capitalize()}",
+        ]
 
 
 @pytest.mark.parametrize("mode", palette.MODES)

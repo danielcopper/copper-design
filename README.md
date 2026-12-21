@@ -92,8 +92,8 @@ Midnight.
 
 ```kotlin
 val variant = CopperVariant.Midnight
-val colours = if (dark) CopperColors.dark(variant) else CopperColors.light(variant)
-val scheme = if (dark) CopperColorScheme.dark(variant) else CopperColorScheme.light(variant)
+val colours = if (dark) CopperColors.darkFor(variant) else CopperColors.lightFor(variant)
+val scheme = if (dark) CopperColorScheme.darkFor(variant) else CopperColorScheme.lightFor(variant)
 ```
 
 Use `colours.accent` and `colours.secondAccent` with `onAccent` and `onSecondAccent`. Material maps the pair to

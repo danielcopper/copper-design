@@ -12,7 +12,6 @@
     <color name="{{ role | android_name }}">{{ c[role] | android_colour }}</color>
 {%- endfor %}
 {%- for variant in variants %}
-    <!-- {{ variant.name }} -->
 {%- set prefix = "" if loop.first else (variant.name | lower ~ "-") %}
 {%- for role, source in variant.sources(mode).items() %}
     <color name="{{ (prefix ~ role) | android_name }}">{{ c[source] | android_colour }}</color>

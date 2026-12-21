@@ -1,6 +1,6 @@
 import pytest
 
-from copper_design import material, palette, tokens, variants
+from copper_design import contrast, material, palette, tokens, variants
 
 _ACCENTS = {
     "Classic": ("blue", "violet", "orange"),
@@ -32,7 +32,18 @@ def test_app_colours_and_contrast(variant: variants.Variant, mode: palette.Mode)
     if variant.name == "Classic":
         assert all(colours[name] == value for name, value in base.items())
     checks = variants.checks(colours)
-    assert ("on-second-accent", "second-accent", 4.5) in {(c.foreground, c.background, c.need) for c in checks}
+    for foreground, background, need in (
+        ("accent", "bg", 4.5),
+        ("accent", "surface", 4.5),
+        ("second-accent", "bg", 4.5),
+        ("second-accent", "surface", 4.5),
+        ("on-accent", "accent", 4.5),
+        ("on-second-accent", "second-accent", 4.5),
+        ("warning", "bg", 3.0),
+        ("warning", "surface", 3.0),
+    ):
+        ratio = contrast.ratio(colours[foreground], colours[background])
+        assert contrast.Check(foreground, background, need, ratio) in checks
     assert not [c for c in checks if not c.passes and not c.exception]
 
 

@@ -113,6 +113,10 @@ def _fixed(hue: str, step: int) -> Row:
     return _row(source, source)
 
 
+def _on_fixed_variant(hue: str) -> Row:
+    return _fixed(hue, 12 if hue == "orange" else 11)
+
+
 def _mapping(variant: Variant) -> dict[Role, Row]:
     first, second = variant.first, variant.second
     primary = _row("accent", "accent") if variant == CLASSIC else _colour(first)
@@ -120,7 +124,6 @@ def _mapping(variant: Variant) -> dict[Role, Row]:
 
     # High and Highest share light step 4 because text-muted falls short on 5.
     # Secondary needs neutral 11 in light and 10 in dark to read on Highest.
-    # Fixed pairs always use light colours. On orange 4, orange 11 reaches only 4.20:1.
     # The scrim uses dark neutral 1 in both modes, drawn at 32% opacity.
     return {
         "primary": primary,
@@ -162,15 +165,15 @@ def _mapping(variant: Variant) -> dict[Role, Row]:
         "primaryFixed": _fixed(first, 3),
         "primaryFixedDim": _fixed(first, 4),
         "onPrimaryFixed": _fixed(first, 12),
-        "onPrimaryFixedVariant": _fixed(first, 12 if first == "orange" else 11),
+        "onPrimaryFixedVariant": _on_fixed_variant(first),
         "secondaryFixed": _fixed("neutral", 3),
         "secondaryFixedDim": _fixed("neutral", 4),
         "onSecondaryFixed": _fixed("neutral", 12),
-        "onSecondaryFixedVariant": _fixed("neutral", 11),
+        "onSecondaryFixedVariant": _on_fixed_variant("neutral"),
         "tertiaryFixed": _fixed(second, 3),
         "tertiaryFixedDim": _fixed(second, 4),
         "onTertiaryFixed": _fixed(second, 12),
-        "onTertiaryFixedVariant": _fixed(second, 12 if second == "orange" else 11),
+        "onTertiaryFixedVariant": _on_fixed_variant(second),
     }
 
 

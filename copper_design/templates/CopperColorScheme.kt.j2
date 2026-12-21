@@ -25,7 +25,7 @@ object CopperColorScheme {
         )
 {%- endfor %}
 
-    fun {{ scheme.mode }}(variant: CopperVariant): ColorScheme = when (variant) {
+    fun {{ scheme.mode }}For(variant: CopperVariant): ColorScheme = when (variant) {
         CopperVariant.Classic -> {{ scheme.mode }}
 {%- for variant in scheme.copies %}
         CopperVariant.{{ variant }} -> {{ variant | lower }}{{ scheme.mode | capitalize }}
