@@ -1,5 +1,3 @@
-"""Accent pairs for web and Android. Other ports consume the mode's tokens unchanged."""
-
 from collections.abc import Mapping
 from typing import NamedTuple
 
