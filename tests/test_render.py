@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, PackageLoader
 
-from copper_design import contrast, herdr, material, palette, preview, render, tokens
+from copper_design import contrast, herdr, material, palette, preview, render, tokens, variants
 from copper_design.__main__ import main
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -226,17 +226,35 @@ def test_the_preview_shows_colour_blindness_views_of_the_hues_and_states(mode: p
     assert names == [*hues, "success", "warning", "error", "info"]
 
 
-def test_the_preview_shows_the_material3_scheme_in_light_and_dark(tmp_path: Path) -> None:
-    page = tmp_path / "copper.html"
-    main(["preview", str(page)])
-    html = page.read_text(encoding="utf-8")
-    assert html.count("<h2>Material 3 colour scheme</h2>") == 2
+def test_preview_shows_contrast_and_colour_blindness_for_each_variant() -> None:
+    html = preview.page()
+    for mode, section in zip(palette.MODES, html.split("copper, dark mode"), strict=True):
+        cards = re.findall(r'<article data-variant="(\w+)">(.*?)</article>', section, re.S)
+        assert [name for name, _ in cards] == ["classic", "copper", "midnight"]
+        for variant, (_, card) in zip(variants.VARIANTS, cards, strict=True):
+            colours = variant.colours(mode, tokens.colours(mode))
+            assert f"<h3>{variant.name}</h3>" in card
+            for check in variants.checks(colours):
+                assert f"{check.ratio:.2f} on {check.background} (needs {check.need})" in card
+            for kind in ("normal", *preview.CVD):
+                row = card.split(f"<tr><th>{kind}</th>")[1].split("</tr>")[0]
+                names = ["accent", "second-accent", "success", "warning", "error", "info"]
+                assert re.findall(r"background: (#[0-9a-f]{6})", row) == [
+                    colours[name] if kind == "normal" else preview.simulate(colours[name], kind) for name in names
+                ]
+
+
+@pytest.mark.parametrize("variant", variants.VARIANTS)
+def test_the_preview_shows_the_material3_scheme_in_light_and_dark(variant: variants.Variant) -> None:
+    html = preview.page()
+    assert html.count("<summary>Material 3 colour scheme</summary>") == 6
     sections = html.split("copper, dark mode")
     assert len(sections) == 2
     by_mode = _colours_by_mode()
     sources = {}
     for mode, section in zip(palette.MODES, sections, strict=True):
-        scheme = material.scheme(mode, by_mode)
+        section = section.split(f'<article data-variant="{variant.name.lower()}">')[1].split("</article>")[0]
+        scheme = material.scheme(mode, by_mode, variant)
         swatches = re.findall(
             r'<span class="chip" style="background: (#[0-9a-f]{6});[^"]*"></span>\s*'
             r'<div><div class="mono">(\w+)</div><div class="mono"[^>]*>([^<]*)</div>',
@@ -255,15 +273,10 @@ def test_the_preview_shows_the_material3_scheme_in_light_and_dark(tmp_path: Path
             (scheme[fill], scheme[text], text, fill, f"{contrast.ratio(scheme[text], scheme[fill]):.2f}")
             for text, fill in material.PAIRS
         ], mode
-    # A source is the copper name, after its mode where that is the other mode or one mode for both.
-    light, dark = by_mode["light"], by_mode["dark"]
-    assert sources["light"]["primary"] == f"accent {light['accent']}"
-    assert sources["light"]["inversePrimary"] == f"dark: accent {dark['accent']}"
-    assert sources["light"]["primaryFixed"] == f"light: blue-3 {light['blue-3']}"
-    assert sources["dark"]["primary"] == f"accent {dark['accent']}"
-    assert sources["dark"]["inversePrimary"] == f"light: accent {light['accent']}"
-    assert sources["dark"]["primaryFixed"] == f"light: blue-3 {light['blue-3']}"
-    assert sources["dark"]["surfaceBright"] == f"neutral-6 {dark['neutral-6']}"
+        for role, colour in material.resolved(mode, by_mode, variant).items():
+            own = material.SCHEMES[variant][role].of(mode).mode
+            prefix = f"{own}: " if own else ""
+            assert sources[mode][role] == f"{prefix}{colour.name} {colour.hex}"
 
 
 def test_the_preview_draws_the_herdr_panels_as_herdr_resolves_them(tmp_path: Path) -> None:

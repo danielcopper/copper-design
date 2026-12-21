@@ -13,7 +13,7 @@ from typing import Any
 
 from coloraide import Color
 
-from copper_design import contrast, herdr, material, palette, render, tokens
+from copper_design import contrast, herdr, material, palette, render, tokens, variants
 
 CVD = ("protan", "deutan", "tritan")
 
@@ -29,16 +29,18 @@ def _with_label(hex_colour: str, colours: Mapping[str, str]) -> tuple[str, str]:
     return hex_colour, max(ends, key=lambda end: contrast.ratio(end, hex_colour))
 
 
-def material_data(mode: palette.Mode, colours: material.ColoursByMode) -> dict[str, Any]:
+def material_data(mode: palette.Mode, colours: material.ColoursByMode, variant: variants.Variant) -> dict[str, Any]:
     """The Material 3 colour scheme of one mode: each role with its source and colour, each pair's contrast.
 
     A source is the copper name, after the mode it is taken from where that is the other mode or one mode for both.
     """
-    resolved = material.resolved(mode, colours)
+    resolved = material.resolved(mode, colours, variant)
     roles = [
         {
             "name": role,
-            "source": colour.name if material.SCHEME[role].of(mode).mode is None else f"{colour.mode}: {colour.name}",
+            "source": colour.name
+            if material.SCHEMES[variant][role].of(mode).mode is None
+            else f"{colour.mode}: {colour.name}",
             "hex": colour.hex,
         }
         for role, colour in resolved.items()
@@ -80,12 +82,46 @@ def herdr_data(theme: Mapping[str, Any], bases: tuple[str, ...]) -> dict[str, An
     }
 
 
+def _cvd(colours: Mapping[str, str], names: list[str]) -> dict[str, Any]:
+    return {
+        "names": names,
+        "rows": [("normal", [colours[name] for name in names])]
+        + [(kind, [simulate(colours[name], kind) for name in names]) for kind in CVD],
+    }
+
+
+def _variant_data(
+    variant: variants.Variant, loaded: tokens.ModeTokens, by_mode: material.ColoursByMode
+) -> dict[str, Any]:
+    colours = variant.colours(loaded.mode, loaded.colours)
+    references = dict(loaded.roles) | {
+        role: source.replace("-", ".") for role, source in variant.sources(loaded.mode).items()
+    }
+    kinds = contrast.KINDS | {"accent": "text / fill", "second-accent": "text / fill", "on-second-accent": "on-fill"}
+    checks = variants.checks(colours)
+    return {
+        "name": variant.name,
+        "c": colours,
+        "cvd": _cvd(colours, ["accent", "second-accent", *contrast.STATES]),
+        "material": material_data(loaded.mode, by_mode, variant),
+        "roles": [
+            {
+                "name": role,
+                "reference": reference,
+                "hex": colours[role],
+                "kind": kinds[role],
+                "checks": [check for check in checks if check.foreground == role],
+            }
+            for role, reference in references.items()
+        ],
+    }
+
+
 def mode_data(
     mode_tokens: tokens.ModeTokens, herdr_theme: dict[str, Any], colours_by_mode: material.ColoursByMode
 ) -> dict[str, Any]:
     """Everything the page shows for one mode; its Material 3 scheme takes from both modes' colours."""
     colours = mode_tokens.colours
-    checks = contrast.checks(colours)
     named = [*(name for name in mode_tokens.bases if name != palette.NEUTRAL), *contrast.STATES]
     return {
         "mode": mode_tokens.mode,
@@ -95,28 +131,14 @@ def mode_data(
             name: [_with_label(colours[f"{name}-{step}"], colours) for step in range(1, palette.STEPS + 1)]
             for name in mode_tokens.bases
         },
-        "roles": [
-            {
-                "name": role,
-                "reference": reference,
-                "hex": colours[role],
-                "kind": contrast.KINDS.get(role, "unclassified"),
-                "checks": [check for check in checks if check.foreground == role],
-            }
-            for role, reference in mode_tokens.roles.items()
-        ],
         "states": contrast.STATES,
-        "cvd": {
-            "names": named,
-            "rows": [("normal", [colours[name] for name in named])]
-            + [(kind, [simulate(colours[name], kind) for name in named]) for kind in CVD],
-        },
+        "cvd": _cvd(colours, named),
+        "variants": [_variant_data(variant, mode_tokens, colours_by_mode) for variant in variants.VARIANTS],
         "herdr": herdr_theme,
         "herdr_panels": herdr_data(herdr_theme, mode_tokens.bases),
         "ansi": [
             (hex_colour, contrast.ratio(hex_colour, herdr_theme["background"])) for hex_colour in herdr_theme["ansi"]
         ],
-        "material": material_data(mode_tokens.mode, colours_by_mode),
     }
 
 
