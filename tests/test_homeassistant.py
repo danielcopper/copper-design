@@ -159,11 +159,14 @@ def test_readme_installs_and_extends_classic_in_both_modes(themes: dict[str, hom
     readme = (_ROOT / "README.md").read_text(encoding="utf-8")
     section = readme.split("#### Home Assistant\n")[1].split("\n## ")[0]
     installation = " ".join(section.split("```yaml", 1)[0].split())
-    assert "Copy" in installation and _PORT in installation and "into your themes directory" in installation
+    assert "Copy" in installation
+    assert _PORT in installation
+    assert "into your themes directory" in installation
     assert "`themes/`" in installation
     assert "frontend:\n  themes: !include_dir_merge_named themes" in section
     assert "frontend.reload_themes" in section
-    assert "profile" in section and "Classic" in section
+    assert "profile" in section
+    assert "Classic" in section
     example = section.split("```python\n")[1].split("```")[0]
     result = subprocess.run([sys.executable, "-c", example], cwd=_ROOT, check=True, capture_output=True, text=True)
     original = themes["Classic"]
