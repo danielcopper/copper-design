@@ -113,7 +113,6 @@
     <color name="copper_violet_10">#FF8159A7</color>
     <color name="copper_violet_11">#FF744F98</color>
     <color name="copper_violet_12">#FF4A2D66</color>
-    <!-- The roles -->
     <color name="copper_bg">#FFFAF4ED</color>
     <color name="copper_bg_alt">#FFF2E9E1</color>
     <color name="copper_surface">#FFFFFAF3</color>
@@ -130,4 +129,16 @@
     <color name="copper_warning">#FFC17C54</color>
     <color name="copper_error">#FFB15B72</color>
     <color name="copper_info">#FF3A8F8F</color>
+    <color name="copper_second_accent">#FF8159A7</color>
+    <color name="copper_on_second_accent">#FFFFFAF3</color>
+    <color name="copper_copper_second_accent">#FF1C689E</color>
+    <color name="copper_copper_on_second_accent">#FFFFFAF3</color>
+    <color name="copper_copper_accent">#FF985A35</color>
+    <color name="copper_copper_on_accent">#FFFFFAF3</color>
+    <color name="copper_copper_warning">#FFA2773B</color>
+    <color name="copper_midnight_second_accent">#FF985A35</color>
+    <color name="copper_midnight_on_second_accent">#FFFFFAF3</color>
+    <color name="copper_midnight_accent">#FF8159A7</color>
+    <color name="copper_midnight_on_accent">#FFFFFAF3</color>
+    <color name="copper_midnight_warning">#FFA2773B</color>
 </resources>

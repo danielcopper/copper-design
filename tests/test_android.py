@@ -1,12 +1,4 @@
-"""The Android port: Compose colours, Material 3 colour schemes and colour resources (issue 10, D1-D5).
-
-CI does not compile the Kotlin (D5); these tests read the committed files
-instead. ``CopperColors.kt`` and ``copper_colors.xml`` carry exactly the named
-colours and roles of the tokens, per mode. ``CopperColorScheme.kt`` sets every
-role of material3's ``ColorScheme`` exactly once per scheme, each to the colour
-copper_design.material's table names. Every pair of copper_design.material's
-PAIRS reaches 4.5:1.
-"""
+"""CI checks the generated Android files without a Kotlin compiler (issue 10, D5)."""
 
 import re
 import xml.etree.ElementTree as ElementTree
@@ -15,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from copper_design import material, palette, render, tokens
+from copper_design import material, palette, render, tokens, variants
 from copper_design.material import Role
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -105,10 +97,9 @@ def _arguments(block: str) -> list[tuple[str, str]]:
 
 
 def _expected_names(mode: palette.Mode) -> list[str]:
-    """The port names of one mode's tokens in their order: each base colour and its steps, then the roles."""
     loaded = tokens.load(mode)
     named = [name for base in loaded.bases for name in (base, *(f"{base}-{step}" for step in range(1, 13)))]
-    return [*named, *loaded.roles]
+    return [*named, *loaded.roles, "second-accent", "on-second-accent"]
 
 
 def _by_mode() -> dict[palette.Mode, Mapping[str, str]]:
@@ -116,17 +107,16 @@ def _by_mode() -> dict[palette.Mode, Mapping[str, str]]:
     return {mode: tokens.colours(mode) for mode in palette.MODES}
 
 
-def _copper_colours() -> dict[str, dict[str, str]]:
-    """CopperColors.kt's values: per mode, each property and its ``#rrggbb``."""
+def _classic_colours() -> dict[str, dict[str, str]]:
     text = (_KOTLIN / "CopperColors.kt").read_text(encoding="utf-8")
     result: dict[str, dict[str, str]] = {}
     for mode in palette.MODES:
         body = re.search(
-            rf"^    private object {mode.capitalize()} : CopperColors\(\) \{{\n(.*?)^    \}}$", text, re.M | re.S
+            rf"^    private sealed class {mode.capitalize()} : CopperColors\(\) \{{\n(.*?)^    \}}$", text, re.M | re.S
         )
-        assert body, f"no object for {mode} mode"
+        assert body, f"no sealed class for {mode} mode"
         overrides = []
-        for line in body[1].splitlines():
+        for line in body[1].split("\n\n")[0].splitlines():
             match = re.fullmatch(r"        override val (\w+) = (.+)", line)
             assert match, f"{mode}: not one override per line: {line!r}"
             overrides.append((match[1], match[2]))
@@ -159,21 +149,21 @@ def test_copper_colors_declares_every_colour_it_sets() -> None:
     text = (_KOTLIN / "CopperColors.kt").read_text(encoding="utf-8")
     declared = re.findall(r"^    abstract val (\w+): Color$", text, re.MULTILINE)
     assert len(declared) == len(set(declared))
-    for mode, values in _copper_colours().items():
+    for mode, values in _classic_colours().items():
         assert list(values) == declared, mode
 
 
 def test_copper_colors_light_and_dark_are_the_modes_objects() -> None:
     text = (_KOTLIN / "CopperColors.kt").read_text(encoding="utf-8")
-    companion = re.findall(r"^        val (\w+): CopperColors get\(\) = (\w+)$", text, re.MULTILINE)
+    companion = re.findall(r"^        val (\w+): CopperColors get\(\) = (\w+)\.Classic$", text, re.MULTILINE)
     assert companion == [(mode, mode.capitalize()) for mode in palette.MODES]
 
 
 @pytest.mark.parametrize("mode", palette.MODES)
 def test_copper_colors_carries_exactly_the_named_colours_and_roles(mode: palette.Mode) -> None:
-    colours = tokens.colours(mode)
+    colours = variants.CLASSIC.colours(mode, tokens.colours(mode))
     expected = {render.kotlin_name(name): colours[name] for name in _expected_names(mode)}
-    assert _copper_colours()[mode] == expected
+    assert _classic_colours()[mode] == expected
 
 
 @pytest.mark.parametrize("mode", palette.MODES)
@@ -190,8 +180,11 @@ def test_the_resources_carry_exactly_the_named_colours_and_roles(mode: palette.M
         match = _ANDROID_COLOUR.match(value)
         assert match, f"{mode}: {name} = {value!r} is no opaque #FFRRGGBB"
         values[name] = f"#{match[1].lower()}"
-    colours = tokens.colours(mode)
+    colours = variants.CLASSIC.colours(mode, tokens.colours(mode))
     expected = {f"copper_{name.replace('-', '_')}": colours[name] for name in _expected_names(mode)}
+    for variant in variants.VARIANTS[1:]:
+        for role, source in variant.sources(mode).items():
+            expected[f"copper_{variant.name.lower()}_{role.replace('-', '_')}"] = colours[source]
     assert values == expected
 
 
@@ -224,7 +217,7 @@ def test_each_scheme_sets_every_material3_role_exactly_once(mode: palette.Mode) 
 
 @pytest.mark.parametrize("mode", palette.MODES)
 def test_each_scheme_role_is_the_colour_the_mapping_names(mode: palette.Mode) -> None:
-    colours = _copper_colours()
+    colours = _classic_colours()
     by_mode = _by_mode()
     arguments = _schemes()[mode]
     assert [name for name, _ in arguments] == list(material.ROLES)
@@ -391,3 +384,58 @@ def test_every_pair_of_a_colour_and_the_text_on_it_in_pairs_reaches_4_5_to_1(mod
     assert {check.need for check in checks} == {4.5}
     short = [f"{c.foreground} on {c.background}: {c.ratio:.2f}:1" for c in checks if not c.passes]
     assert not short, f"{mode}: {short}"
+
+
+def _choices(text: str, mode: palette.Mode, result: str) -> list[str]:
+    assert f"fun {mode}(" not in text
+    signature = f"fun {mode}For(variant: CopperVariant): {result} = when (variant) {{"
+    assert text.count(signature) == 1
+    body = text.split(signature)[1].split("}", 1)[0]
+    return [line.strip() for line in body.strip().splitlines()]
+
+
+def test_compose_variant_choices_and_defaults() -> None:
+    text = (_KOTLIN / "CopperColors.kt").read_text(encoding="utf-8")
+    assert "enum class CopperVariant { Classic, Copper, Midnight }" in text
+    schemes = (_KOTLIN / "CopperColorScheme.kt").read_text(encoding="utf-8")
+    for mode in palette.MODES:
+        assert f"val {mode}: ColorScheme =\n        {mode}ColorScheme(" in schemes
+        assert _choices(text, mode, "CopperColors") == [
+            f"CopperVariant.{variant.name} -> {mode.capitalize()}.{variant.name}" for variant in variants.VARIANTS
+        ]
+        assert _choices(schemes, mode, "ColorScheme") == [
+            f"CopperVariant.Classic -> {mode}",
+            f"CopperVariant.Copper -> copper{mode.capitalize()}",
+            f"CopperVariant.Midnight -> midnight{mode.capitalize()}",
+        ]
+
+
+@pytest.mark.parametrize("mode", palette.MODES)
+def test_compose_variants_use_the_shared_colours(mode: palette.Mode) -> None:
+    text = (_KOTLIN / "CopperColors.kt").read_text(encoding="utf-8")
+    base = _classic_colours()[mode]
+    assert f"object Classic : {mode.capitalize()}()\n" in text
+    for variant in variants.VARIANTS[1:]:
+        body = text.split(f"object {variant.name} : {mode.capitalize()}() {{\n")[1].split("        }")[0]
+        overrides = {}
+        for line in body.splitlines():
+            match = re.fullmatch(r"            override val (\w+) = (\w+)", line)
+            assert match, line
+            assert match[1] not in overrides
+            overrides[match[1]] = base[match[2]]
+        expected = variant.colours(mode, tokens.colours(mode))
+        assert base | overrides == {render.kotlin_name(name): colour for name, colour in expected.items()}
+
+
+@pytest.mark.parametrize("mode", palette.MODES)
+def test_compose_variants_copy_exactly_the_changed_material_roles(mode: palette.Mode) -> None:
+    text = (_KOTLIN / "CopperColorScheme.kt").read_text(encoding="utf-8")
+    classic = dict(_schemes()[mode])
+    for variant in variants.VARIANTS[1:]:
+        prop = variant.name.lower() + mode.capitalize()
+        args = _arguments(_block(text, f"private val {prop}: ColorScheme =\n        {mode}.copy("))
+        expected = {
+            role: f"CopperColors.{source.mode}.{render.kotlin_name(source.name)}"
+            for role, source in material.resolved(mode, _by_mode(), variant).items()
+        }
+        assert args == [(role, value) for role, value in expected.items() if classic[role] != value]

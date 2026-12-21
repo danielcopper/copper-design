@@ -6,12 +6,13 @@
 <title>copper preview</title>
 <style>
   body { margin: 0; font: 14px/1.4 system-ui, sans-serif; }
-  /* Light beside dark; on a narrow window the second mode wraps below the first. */
   main { display: flex; flex-wrap: wrap; }
   section { flex: 1 1 900px; min-width: 0; padding: 24px 28px 40px; box-sizing: border-box; overflow-x: auto; }
   h1 { margin: 0 0 4px; font-size: 22px; }
   h2 { margin: 28px 0 10px; font-size: 16px; }
   h3 { margin: 18px 0 8px; font-size: 14px; }
+  summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
+  article { padding-bottom: 12px; }
   p.note { margin: 0 0 8px; }
   table { border-collapse: collapse; }
   td, th { padding: 3px 6px; text-align: left; vertical-align: middle; }
@@ -36,7 +37,7 @@
 {%- set c = m.c %}
 <section style="background: {{ c['bg'] }}; color: {{ c['text'] }};">
   <h1>copper, {{ m.mode }} mode</h1>
-  <p class="note" style="color: {{ c['text-muted'] }}">Palette, roles, their contrast, colour-blindness views, the herdr theme and the Material 3 colour scheme.</p>
+  <p class="note" style="color: {{ c['text-muted'] }}">Palette, app variants and the herdr theme. Expand a variant to inspect its roles and Material 3 contrast.</p>
 
   <h2>Palette</h2>
   <table>
@@ -51,51 +52,82 @@
     {%- endfor %}
   </table>
 
-  <h2>Roles</h2>
-  <table>
-    <tr><th>role</th><th></th><th>step</th><th>hex</th><th>kind</th><th>contrast</th></tr>
-    {%- for row in m.roles %}
-    <tr>
-      <td class="mono">{{ row.name }}</td>
-      <td><span class="chip" style="background: {{ row.hex }}; outline: 1px solid {{ c['border'] }}"></span></td>
-      <td class="mono">{{ row.reference }}</td>
-      <td class="mono">{{ row.hex }}</td>
-      <td class="mono">{{ row.kind }}</td>
-      <td class="mono">
-        {%- for check in row.checks %}
-        <span class="{{ 'fail' if not check.passes and not check.exception }}">{{ '%.2f' % check.ratio }} on {{ check.background }} (needs {{ check.need }}){{ ' exception' if not check.passes and check.exception }}{{ ' FAILS' if not check.passes and not check.exception }}</span>{{ ';' if not loop.last }}
-        {%- endfor %}
-      </td>
-    </tr>
-    {%- endfor %}
-  </table>
-
-  <h2>In use</h2>
-  <div class="card" style="background: {{ c['surface'] }}; border: 1px solid {{ c['border'] }}">
-    <div style="color: {{ c['text'] }}; font-weight: 600">A card on bg</div>
-    <div style="color: {{ c['text-muted'] }}">Muted text on surface</div>
-    <div style="color: {{ c['text-subtle'] }}">Subtle text on surface</div>
-    <div style="margin-top: 10px; background: {{ c['surface-raised'] }}; border-radius: 6px; padding: 6px 10px">surface-raised</div>
-    <div style="margin-top: 10px; border: 1px solid {{ c['border-strong'] }}; border-radius: 6px; padding: 6px 10px; color: {{ c['text-subtle'] }}">An input field (border-strong)</div>
-    <div style="margin-top: 10px"><span class="button" style="background: {{ c['accent'] }}; color: {{ c['on-accent'] }}">Accent</span>
-      <span style="background: {{ c['selection'] }}; padding: 2px 4px">selected text</span></div>
-    <div style="margin-top: 10px">
-      {%- for state in m.states %}
-      <span style="color: {{ c[state] }}; margin-right: 10px">&#9679; {{ state }}</span>
+  {%- macro colour_vision(cvd) %}
+    <table>
+      <tr><th></th>{% for name in cvd.names %}<th class="mono">{{ name }}</th>{% endfor %}</tr>
+      {%- for kind, hexes in cvd.rows %}
+      <tr><th>{{ kind }}</th>{% for hex in hexes %}<td><span class="chip" style="background: {{ hex }}"></span></td>{% endfor %}</tr>
       {%- endfor %}
-    </div>
-  </div>
-  <div class="card" style="background: {{ c['bg-alt'] }}">
-    <div style="color: {{ c['text'] }}">bg-alt: a sidebar</div>
-  </div>
-
+    </table>
+  {%- endmacro %}
   <h2>Colour-blindness views</h2>
-  <table>
-    <tr><th></th>{% for name in m.cvd.names %}<th class="mono">{{ name }}</th>{% endfor %}</tr>
-    {%- for kind, hexes in m.cvd.rows %}
-    <tr><th>{{ kind }}</th>{% for hex in hexes %}<td><span class="chip" style="background: {{ hex }}"></span></td>{% endfor %}</tr>
-    {%- endfor %}
-  </table>
+  {{ colour_vision(m.cvd) }}
+
+  <h2>App variants</h2>
+  {%- for variant in m.variants %}
+  {%- set c = variant.c %}
+  <article data-variant="{{ variant.name | lower }}">
+    <h3>{{ variant.name }}</h3>
+    <div class="card" style="background: {{ c['surface'] }}; border: 1px solid {{ c['border'] }}">
+      <div style="color: {{ c['text'] }}; font-weight: 600">A card on bg</div>
+      <div style="color: {{ c['text-muted'] }}">Muted text on surface</div>
+      <div style="color: {{ c['text-subtle'] }}">Subtle text on surface</div>
+      <div style="margin-top: 10px; background: {{ c['surface-raised'] }}; border-radius: 6px; padding: 6px 10px">surface-raised</div>
+      <div style="margin-top: 10px; border: 1px solid {{ c['border-strong'] }}; border-radius: 6px; padding: 6px 10px; color: {{ c['text-subtle'] }}">An input field (border-strong)</div>
+      <div style="margin-top: 10px"><span class="button" style="background: {{ c['accent'] }}; color: {{ c['on-accent'] }}">Accent</span>
+        <span class="button" style="background: {{ c['second-accent'] }}; color: {{ c['on-second-accent'] }}">Second accent</span>
+        <span style="background: {{ c['selection'] }}; padding: 2px 4px">selected text</span></div>
+      <div style="margin-top: 10px">
+        {%- for state in m.states %}
+        <span style="color: {{ c[state] }}">&#9679;</span> {{ state }}&nbsp;
+        {%- endfor %}
+      </div>
+    </div>
+    <div class="card" style="background: {{ c['bg-alt'] }}">
+      <div style="color: {{ c['text'] }}">bg-alt: a sidebar</div>
+    </div>
+
+    {{ colour_vision(variant.cvd) }}
+    <details>
+      <summary>Roles and contrast</summary>
+      <table>
+        <tr><th>role</th><th></th><th>step</th><th>hex</th><th>kind</th><th>contrast</th></tr>
+        {%- for row in variant.roles %}
+        <tr>
+          <td class="mono">{{ row.name }}</td>
+          <td><span class="chip" style="background: {{ row.hex }}; outline: 1px solid {{ c['border'] }}"></span></td>
+          <td class="mono">{{ row.reference }}</td>
+          <td class="mono">{{ row.hex }}</td>
+          <td class="mono">{{ row.kind }}</td>
+          <td class="mono">
+            {%- for check in row.checks %}
+            <span class="{{ 'fail' if not check.passes and not check.exception }}">{{ '%.2f' % check.ratio }} on {{ check.background }} (needs {{ check.need }}){{ ' exception' if not check.passes and check.exception }}{{ ' FAILS' if not check.passes and not check.exception }}</span>{{ ';' if not loop.last }}
+            {%- endfor %}
+          </td>
+        </tr>
+        {%- endfor %}
+      </table>
+    </details>
+    <details>
+      {%- set md = variant.material %}
+      <summary>Material 3 colour scheme</summary>
+      <p class="note" style="color: {{ c['text-muted'] }}">The Android port's {{ m.mode }} scheme (material3 {{ md.version }}): each role with its copper source, then each measured pair of a colour and the text drawn on it, the colour roles as text on the grounds included (needs {{ md.pairs[0].check.need }}).</p>
+      <div class="m3-roles">
+        {%- for role in md.roles %}
+        <div class="m3-role"><span class="chip" style="background: {{ role.hex }}; outline: 1px solid {{ c['border'] }}"></span>
+          <div><div class="mono">{{ role.name }}</div><div class="mono" style="color: {{ c['text-muted'] }}">{{ role.source }} {{ role.hex }}</div></div></div>
+        {%- endfor %}
+      </div>
+      <div class="m3-pairs">
+        {%- for pair in md.pairs %}
+        <div class="m3-pair{{ ' fail' if not pair.check.passes }}" style="background: {{ pair.fill }}; color: {{ pair.text }}; outline: 1px solid {{ c['border'] }}">
+          <div>{{ pair.check.foreground }}</div>
+          <div class="mono">on {{ pair.check.background }}: {{ '%.2f' % pair.check.ratio }}{{ ' FAILS' if not pair.check.passes }}</div></div>
+        {%- endfor %}
+      </div>
+    </details>
+  </article>
+  {%- endfor %}
 
   <h2>herdr theme</h2>
   {%- set h = m.herdr %}
@@ -140,23 +172,6 @@
   <h3>herdr colours for mods</h3>
   <p class="note" style="color: {{ c['text-muted'] }}">Each base colour's text colour for mods on its tinted backgrounds (steps 3 and 4), then all of them on the terminal's background, each with its contrast and need.</p>
   {{- ground_cards(hp.mod_grounds) }}
-
-  {%- set md = m.material %}
-  <h2>Material 3 colour scheme</h2>
-  <p class="note" style="color: {{ c['text-muted'] }}">The Android port's {{ m.mode }} scheme (material3 {{ md.version }}): each role with its copper source, then each measured pair of a colour and the text drawn on it, the colour roles as text on the grounds included (needs {{ md.pairs[0].check.need }}).</p>
-  <div class="m3-roles">
-    {%- for role in md.roles %}
-    <div class="m3-role"><span class="chip" style="background: {{ role.hex }}; outline: 1px solid {{ c['border'] }}"></span>
-      <div><div class="mono">{{ role.name }}</div><div class="mono" style="color: {{ c['text-muted'] }}">{{ role.source }} {{ role.hex }}</div></div></div>
-    {%- endfor %}
-  </div>
-  <div class="m3-pairs">
-    {%- for pair in md.pairs %}
-    <div class="m3-pair{{ ' fail' if not pair.check.passes }}" style="background: {{ pair.fill }}; color: {{ pair.text }}; outline: 1px solid {{ c['border'] }}">
-      <div>{{ pair.check.foreground }}</div>
-      <div class="mono">on {{ pair.check.background }}: {{ '%.2f' % pair.check.ratio }}{{ ' FAILS' if not pair.check.passes }}</div></div>
-    {%- endfor %}
-  </div>
 </section>
 {%- endfor %}
 </main>
