@@ -77,10 +77,10 @@ set for each mode on its own, never derived by inverting the other.
 
 ### Variant
 
-An app's choice of two accents, independent of **mode**. The web and Android **ports** offer Classic (blue and violet,
-the default), Copper (orange and blue) and Midnight (violet and orange). A variant selects steps of the existing
-**palette**. It also selects a warning colour so that orange can serve as an accent
-([ADR-0006](docs/adr/0006-app-variants.md)).
+An app's choice of two accents, independent of **mode**. The web, Android and Home Assistant **ports** offer Classic
+(blue and violet), Copper (orange and blue) and Midnight (violet and orange). Classic is the default on web and Android.
+A variant selects steps of the existing **palette**. It also selects a warning colour so that orange can serve as an
+accent ([ADR-0006](docs/adr/0006-app-variants.md)).
 
 ### Role
 

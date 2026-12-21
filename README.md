@@ -37,6 +37,8 @@ For colours:
     tinted backgrounds, `copper-<hue>-text`.
   - `ports/web/copper.css` exposes the named colours and roles as CSS custom properties such as `--copper-blue-9` and
     `--copper-bg`.
+  - `ports/homeassistant/copper.yaml` contains three Home Assistant themes. Each sets native variables and exposes the
+    named colours and roles under `copper-*` in both modes.
   - `ports/android/`: laid out as an Android source set. `kotlin/dev/cupr/design/CopperColors.kt` holds every named
     colour and role as Compose colours (`CopperColors.light.blue9`, `CopperColors.dark.bg`), and `CopperColorScheme.kt`
     the Material 3 colour schemes built from them (`CopperColorScheme.light`, `.dark`). `res/values/copper_colors.xml`
@@ -55,8 +57,8 @@ or the phone's dynamic colours stays the app's call.
 
 ### Choosing an app variant
 
-Web and Android apps choose an accent pair independently of light and dark mode. Classic is the default.
-[ADR-0006](docs/adr/0006-app-variants.md) explains the contrast choices.
+Web, Android and Home Assistant share three accent pairs. Each works in light and dark mode. Web and Android default to
+Classic. [ADR-0006](docs/adr/0006-app-variants.md) explains the contrast choices.
 
 | Variant  | Accent | Second accent | Warning |
 | -------- | ------ | ------------- | ------- |
@@ -104,11 +106,53 @@ In XML, use `@color/copper_accent` for Classic, `@color/copper_copper_accent` fo
 `on_second_accent` and `warning`. Other resources keep their shared names. Android picks `values` or `values-night` for
 the current mode.
 
+#### Home Assistant
+
+Copy [`ports/homeassistant/copper.yaml`](ports/homeassistant/copper.yaml) from the pinned release into your themes
+directory. To set one up, create `themes/` beside `configuration.yaml` and add the following to `configuration.yaml`. If
+you already have a `frontend:` section, merge the `themes` entry into it.
+
+```yaml
+frontend:
+  themes: !include_dir_merge_named themes
+```
+
+Restart Home Assistant after changing `configuration.yaml`. For changes to the theme files alone, run the
+`frontend.reload_themes` action. Select **Classic** under **Theme** in your profile, or choose **Copper** or
+**Midnight**. Let the mode follow the system or choose light or dark.
+
+The first accent sets `primary-color` and the second sets `accent-color`. Pair them with `text-primary-color` and
+`text-accent-color` respectively. Use `warning-color` for graphics such as icons. Home Assistant can change its
+[theme variables](https://www.home-assistant.io/integrations/frontend/#unsupported-theme-variables) between releases.
+
+Keep component colours and layout in your own project. In a Python 3.12 or newer environment, install the generator and
+PyYAML for this example. Replace `<tag>` with the same release tag.
+
+```sh
+python -m pip install "copper-design @ git+https://github.com/danielcopper/copper-design.git@<tag>" PyYAML
+```
+
+Each call to `themes()` returns a fresh copy. This script adds a badge fill to Classic using each mode's own teal step.
+
+```python
+import yaml
+
+from copper_design.homeassistant import themes
+
+classic = themes()["Classic"]
+for colours in classic["modes"].values():
+    colours["badge-fill"] = colours["copper-teal-3"]
+
+print(yaml.safe_dump({"Custom Classic": classic}, sort_keys=False), end="")
+```
+
+Save the output as a separate YAML file in the themes directory, reload themes and select **Custom Classic**. A
+component can now use `var(--badge-fill)` alongside `var(--copper-text)`.
+
 ## Status
 
-The palette, the roles and the herdr, web and Android ports are here. The mood follows the measured properties of Rosé
-Pine (a warm, paper-like light mode, a violet-grey dark mode, dusty and muted colours), not its colours. More ports (a
-Home Assistant theme) come next, each through an issue of its own.
+The palette, the roles and the herdr, web, Android and Home Assistant ports are here. The mood follows the measured
+properties of Rosé Pine with a warm, paper-like light mode, a violet-grey dark mode and dusty, muted colours.
 
 ## Development
 

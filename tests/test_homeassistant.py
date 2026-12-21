@@ -1,5 +1,8 @@
 import re
+import subprocess
+import sys
 import xml.etree.ElementTree as ElementTree
+from pathlib import Path
 
 import pytest
 import yaml
@@ -7,6 +10,7 @@ import yaml
 from copper_design import contrast, homeassistant, palette, preview, render, tokens, variants
 
 _PORT = "ports/homeassistant/copper.yaml"
+_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_one_yaml_file_matches_the_consumer_themes() -> None:
@@ -130,3 +134,22 @@ def _assert_native_contrast(native: str, colours: dict[str, str]) -> None:
             for check in checks
             if check.foreground == row[0].text
         ]
+
+
+def test_readme_installs_and_extends_classic_in_both_modes() -> None:
+    readme = (_ROOT / "README.md").read_text(encoding="utf-8")
+    assert _PORT in readme
+    section = readme.split("#### Home Assistant\n")[1].split("\n## ")[0]
+    assert "frontend:\n  themes: !include_dir_merge_named themes" in section
+    assert "frontend.reload_themes" in section
+    assert "profile" in section and "Classic" in section
+    example = section.split("```python\n")[1].split("```")[0]
+    result = subprocess.run([sys.executable, "-c", example], cwd=_ROOT, check=True, capture_output=True, text=True)
+    original = yaml.safe_load(render.outputs()[_PORT])["Classic"]
+    expected = {mode: colours | {"badge-fill": colours["copper-teal-3"]} for mode, colours in original["modes"].items()}
+    assert yaml.safe_load(result.stdout) == {"Custom Classic": {"modes": expected}}
+
+
+def test_component_colours_stay_local_to_the_consumer() -> None:
+    homeassistant.themes()["Classic"]["modes"]["light"]["badge-fill"] = "#000000"
+    assert "badge-fill" not in homeassistant.themes()["Classic"]["modes"]["light"]
