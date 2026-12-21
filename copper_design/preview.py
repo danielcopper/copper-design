@@ -20,7 +20,7 @@ def _with_label(hex_colour: str, colours: Mapping[str, str]) -> tuple[str, str]:
     return hex_colour, max(ends, key=lambda end: contrast.ratio(end, hex_colour))
 
 
-def material_data(mode: palette.Mode, colours: material.ColoursByMode, variant: variants.Variant) -> dict[str, Any]:
+def material_data(mode: palette.Mode, colours: tokens.ColoursByMode, variant: variants.Variant) -> dict[str, Any]:
     """The Material 3 colour scheme of one mode: each role with its source and colour, each pair's contrast.
 
     A source is the copper name, after the mode it is taken from where that is the other mode or one mode for both.
@@ -97,7 +97,7 @@ def _homeassistant_data(mode: palette.Mode, colours: Mapping[str, str]) -> dict[
 
 
 def _variant_data(
-    variant: variants.Variant, loaded: tokens.ModeTokens, by_mode: material.ColoursByMode
+    variant: variants.Variant, loaded: tokens.ModeTokens, by_mode: tokens.ColoursByMode
 ) -> dict[str, Any]:
     colours = variant.colours(loaded.mode, loaded.colours)
     references = dict(loaded.roles) | {
@@ -125,7 +125,7 @@ def _variant_data(
 
 
 def mode_data(
-    mode_tokens: tokens.ModeTokens, herdr_theme: dict[str, Any], colours_by_mode: material.ColoursByMode
+    mode_tokens: tokens.ModeTokens, herdr_theme: dict[str, Any], colours_by_mode: tokens.ColoursByMode
 ) -> dict[str, Any]:
     colours = mode_tokens.colours
     named = [*(name for name in mode_tokens.bases if name != palette.NEUTRAL), *contrast.STATES]
@@ -152,7 +152,7 @@ def page() -> str:
     """The preview page as HTML."""
     env = render.environment()
     by_mode: dict[palette.Mode, tokens.ModeTokens] = {mode: tokens.load(mode) for mode in palette.MODES}
-    colours: material.ColoursByMode = {mode: loaded.colours for mode, loaded in by_mode.items()}
+    colours: tokens.ColoursByMode = {mode: loaded.colours for mode, loaded in by_mode.items()}
     modes = []
     for mode_tokens in by_mode.values():
         herdr_theme = json.loads(render.render_output(env, render.HERDR_TEMPLATE, mode_tokens))

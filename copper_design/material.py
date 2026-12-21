@@ -7,6 +7,7 @@ from typing import Any, Literal, NamedTuple, cast, get_args
 
 from copper_design import contrast
 from copper_design.palette import MODES, Mode
+from copper_design.tokens import ColoursByMode as ColoursByMode
 from copper_design.variants import CLASSIC, VARIANTS, Variant
 
 MATERIAL3 = "1.4.0"
@@ -259,10 +260,6 @@ class Resolved(NamedTuple):
     mode: Mode
     name: str
     hex: str
-
-
-type ColoursByMode = Mapping[Mode, Mapping[str, str]]
-"""Both modes' colours by port name, as tokens.ModeTokens.colours holds them."""
 
 
 def resolve(role: Role, mode: Mode, colours: ColoursByMode, variant: Variant = CLASSIC) -> Resolved:

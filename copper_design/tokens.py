@@ -356,6 +356,9 @@ def port_name(path: str) -> str:
     return path.removesuffix(f".{_ROOT}").replace(".", "-")
 
 
+type ColoursByMode = Mapping[Mode, Mapping[str, str]]
+
+
 @dataclass(frozen=True)
 class ModeTokens:
     """One mode's tokens, resolved."""

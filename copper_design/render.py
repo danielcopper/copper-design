@@ -38,7 +38,7 @@ OUTPUTS: tuple[tuple[PerMode, str, ModeExtraContext | None], ...] = (
 )
 """What `render` writes once per mode: each mode's path below the output root, the template and what else it gets."""
 
-type ExtraContext = Callable[[material.ColoursByMode], dict[str, Any]]
+type ExtraContext = Callable[[tokens.ColoursByMode], dict[str, Any]]
 """What a template rendered for both modes gets beside the modes' contexts, from both modes' colours."""
 
 KOTLIN = "ports/android/kotlin/dev/cupr/design"
@@ -191,7 +191,7 @@ def outputs() -> dict[str, str]:
             text = render(env, template, mode_tokens, extra)
             _check_format(path, template, text)
             rendered[path] = text
-    colours: material.ColoursByMode = {mode: mode_tokens.colours for mode, mode_tokens in by_mode.items()}
+    colours: tokens.ColoursByMode = {mode: mode_tokens.colours for mode, mode_tokens in by_mode.items()}
     for path, template, extra in BOTH_MODES_OUTPUTS:
         values = both_modes_context(by_mode) | (extra(colours) if extra else {})
         text = render_template(env, template, "both modes", **values)

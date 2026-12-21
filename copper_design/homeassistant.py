@@ -39,7 +39,7 @@ def variables(mode: palette.Mode, colours: Mapping[str, str]) -> dict[str, str]:
     return native | {f"copper-{name}": value for name, value in colours.items()}
 
 
-def _themes(by_mode: Mapping[palette.Mode, Mapping[str, str]]) -> dict[str, Theme]:
+def _themes(by_mode: tokens.ColoursByMode) -> dict[str, Theme]:
     return {
         variant.name: Theme(
             modes={mode: variables(mode, variant.colours(mode, by_mode[mode])) for mode in palette.MODES}
@@ -49,11 +49,10 @@ def _themes(by_mode: Mapping[palette.Mode, Mapping[str, str]]) -> dict[str, Them
 
 
 def themes() -> dict[str, Theme]:
-    """Each call returns fresh dictionaries so consumers can add component colours in place."""
     return _themes({mode: tokens.colours(mode) for mode in palette.MODES})
 
 
-def template_context(by_mode: Mapping[palette.Mode, Mapping[str, str]]) -> dict[str, dict[str, Theme]]:
+def template_context(by_mode: tokens.ColoursByMode) -> dict[str, dict[str, Theme]]:
     return {"themes": _themes(by_mode)}
 
 
