@@ -322,3 +322,15 @@ def test_the_preview_shows_the_herdr_text_colours_for_mods_on_their_grounds(tmp_
             if on == ground
         ], mode
         assert "FAILS" not in section, mode
+
+
+def test_readme_shows_how_to_select_app_variants() -> None:
+    readme = (_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "ports/web/copper.css" in readme
+    assert 'data-variant="copper"' in readme
+    assert 'data-theme="dark"' in readme
+    assert "var(--copper-on-accent)" in readme
+    assert "CopperVariant.Midnight" in readme
+    assert "CopperColors.light(variant)" in readme
+    assert "CopperColorScheme.dark(variant)" in readme
+    assert "@color/copper_midnight_accent" in readme

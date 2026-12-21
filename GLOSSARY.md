@@ -75,6 +75,13 @@ A colour is picked by its step's job, never by how it looks.
 Light or dark. Each mode has its own palette and its own role values; a step keeps its job in both, but its colour is
 set for each mode on its own, never derived by inverting the other.
 
+### Variant
+
+An app's choice of two accents, independent of **mode**. The web and Android **ports** offer Classic (blue and violet,
+the default), Copper (orange and blue) and Midnight (violet and orange). A variant selects steps of the existing
+**palette**. It also selects a warning colour so that orange can serve as an accent
+([ADR-0006](docs/adr/0006-app-variants.md)).
+
 ### Role
 
 A general UI meaning, such as `text-muted` or `accent`, defined per mode as a reference to a palette step. copper has a
