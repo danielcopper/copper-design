@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/danielcopper/copper-design/compare/v0.5.0...v0.6.0) (2026-12-22)
+
+
+### Features
+
+* **ports:** add home assistant themes for three variants ([#40](https://github.com/danielcopper/copper-design/issues/40)) ([e1e52c8](https://github.com/danielcopper/copper-design/commit/e1e52c8408da4c77f80eb0bfe8b916da06062dd1))
+
 ## [0.5.0](https://github.com/danielcopper/copper-design/compare/v0.4.0...v0.5.0) (2026-12-21)
 
 
