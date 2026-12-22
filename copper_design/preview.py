@@ -1,17 +1,10 @@
-"""The preview page: palette, roles, their contrast, colour-blindness views, the herdr theme and the Material 3
-colour scheme, per mode.
-
-The page is for judging the look before a release; it is written to a path the
-caller names and not committed.
-"""
-
 import json
 from collections.abc import Mapping
 from typing import Any
 
 from coloraide import Color
 
-from copper_design import contrast, herdr, material, palette, render, tokens, variants
+from copper_design import contrast, herdr, homeassistant, material, palette, render, tokens, variants
 
 CVD = ("protan", "deutan", "tritan")
 
@@ -27,7 +20,7 @@ def _with_label(hex_colour: str, colours: Mapping[str, str]) -> tuple[str, str]:
     return hex_colour, max(ends, key=lambda end: contrast.ratio(end, hex_colour))
 
 
-def material_data(mode: palette.Mode, colours: material.ColoursByMode, variant: variants.Variant) -> dict[str, Any]:
+def material_data(mode: palette.Mode, colours: tokens.ColoursByMode, variant: variants.Variant) -> dict[str, Any]:
     """The Material 3 colour scheme of one mode: each role with its source and colour, each pair's contrast.
 
     A source is the copper name, after the mode it is taken from where that is the other mode or one mode for both.
@@ -88,8 +81,23 @@ def _cvd(colours: Mapping[str, str], names: list[str]) -> dict[str, Any]:
     }
 
 
+def _homeassistant_data(mode: palette.Mode, colours: Mapping[str, str]) -> dict[str, Any]:
+    theme = homeassistant.variables(mode, colours)
+    checks = homeassistant.checks(theme)
+    names = ["primary", "accent", "state-inactive", "state-light-active", *contrast.STATES]
+    return {
+        "c": theme,
+        "cvd": _cvd({name: theme[f"{name}-color"] for name in names}, names),
+        "rows": [
+            {"name": name, "hex": value, "checks": [check for check in checks if check.foreground == name]}
+            for name, value in theme.items()
+            if not name.startswith("copper-")
+        ],
+    }
+
+
 def _variant_data(
-    variant: variants.Variant, loaded: tokens.ModeTokens, by_mode: material.ColoursByMode
+    variant: variants.Variant, loaded: tokens.ModeTokens, by_mode: tokens.ColoursByMode
 ) -> dict[str, Any]:
     colours = variant.colours(loaded.mode, loaded.colours)
     references = dict(loaded.roles) | {
@@ -102,6 +110,7 @@ def _variant_data(
         "c": colours,
         "cvd": _cvd(colours, ["accent", "second-accent", *contrast.STATES]),
         "material": material_data(loaded.mode, by_mode, variant),
+        "homeassistant": _homeassistant_data(loaded.mode, colours),
         "roles": [
             {
                 "name": role,
@@ -116,7 +125,7 @@ def _variant_data(
 
 
 def mode_data(
-    mode_tokens: tokens.ModeTokens, herdr_theme: dict[str, Any], colours_by_mode: material.ColoursByMode
+    mode_tokens: tokens.ModeTokens, herdr_theme: dict[str, Any], colours_by_mode: tokens.ColoursByMode
 ) -> dict[str, Any]:
     colours = mode_tokens.colours
     named = [*(name for name in mode_tokens.bases if name != palette.NEUTRAL), *contrast.STATES]
@@ -143,7 +152,7 @@ def page() -> str:
     """The preview page as HTML."""
     env = render.environment()
     by_mode: dict[palette.Mode, tokens.ModeTokens] = {mode: tokens.load(mode) for mode in palette.MODES}
-    colours: material.ColoursByMode = {mode: loaded.colours for mode, loaded in by_mode.items()}
+    colours: tokens.ColoursByMode = {mode: loaded.colours for mode, loaded in by_mode.items()}
     modes = []
     for mode_tokens in by_mode.values():
         herdr_theme = json.loads(render.render_output(env, render.HERDR_TEMPLATE, mode_tokens))

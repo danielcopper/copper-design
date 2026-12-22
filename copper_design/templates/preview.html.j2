@@ -37,7 +37,7 @@
 {%- set c = m.c %}
 <section style="background: {{ c['bg'] }}; color: {{ c['text'] }};">
   <h1>copper, {{ m.mode }} mode</h1>
-  <p class="note" style="color: {{ c['text-muted'] }}">Palette, app variants and the herdr theme. Expand a variant to inspect its roles and Material 3 contrast.</p>
+  <p class="note" style="color: {{ c['text-muted'] }}">Palette, app variants and the herdr theme. Under each variant, expand Roles and contrast, Home Assistant theme or Material 3 colour scheme.</p>
 
   <h2>Palette</h2>
   <table>
@@ -63,6 +63,11 @@
   <h2>Colour-blindness views</h2>
   {{ colour_vision(m.cvd) }}
 
+  {%- macro ratios(checks) %}
+    {%- for check in checks %}
+    <span class="{{ 'fail' if not check.passes and not check.exception }}">{{ '%.2f' % check.ratio }} on {{ check.background }} (needs {{ check.need }}){{ ' exception' if not check.passes and check.exception }}{{ ' FAILS' if not check.passes and not check.exception }}</span>{{ ';' if not loop.last }}
+    {%- endfor %}
+  {%- endmacro %}
   <h2>App variants</h2>
   {%- for variant in m.variants %}
   {%- set c = variant.c %}
@@ -99,11 +104,31 @@
           <td class="mono">{{ row.reference }}</td>
           <td class="mono">{{ row.hex }}</td>
           <td class="mono">{{ row.kind }}</td>
-          <td class="mono">
-            {%- for check in row.checks %}
-            <span class="{{ 'fail' if not check.passes and not check.exception }}">{{ '%.2f' % check.ratio }} on {{ check.background }} (needs {{ check.need }}){{ ' exception' if not check.passes and check.exception }}{{ ' FAILS' if not check.passes and not check.exception }}</span>{{ ';' if not loop.last }}
-            {%- endfor %}
-          </td>
+          <td class="mono">{{ ratios(row.checks) }}</td>
+        </tr>
+        {%- endfor %}
+      </table>
+    </details>
+    <details>
+      {%- set ha = variant.homeassistant %}
+      <summary>Home Assistant theme</summary>
+      <div class="card" style="background: {{ ha.c['ha-card-background'] }}; border: 1px solid {{ ha.c['ha-card-border-color'] }}; color: {{ ha.c['primary-text-color'] }}">
+        <strong>{{ variant.name }}</strong>
+        <span style="color: {{ ha.c['secondary-text-color'] }}">{{ m.mode }} mode</span>
+        <p><span style="color: {{ ha.c['state-light-active-color'] }}">&#9679;</span> Light on
+          <span style="color: {{ ha.c['state-inactive-color'] }}">&#9679;</span> Off</p>
+        <span class="button" style="background: {{ ha.c['primary-color'] }}; color: {{ ha.c['text-primary-color'] }}">Primary</span>
+        <span class="button" style="background: {{ ha.c['accent-color'] }}; color: {{ ha.c['text-accent-color'] }}">Accent</span>
+      </div>
+      {{ colour_vision(ha.cvd) }}
+      <table>
+        <tr><th>variable</th><th></th><th>hex</th><th>contrast</th></tr>
+        {%- for row in ha.rows %}
+        <tr>
+          <td class="mono">{{ row.name }}</td>
+          <td><span class="chip" style="background: {{ row.hex }}; outline: 1px solid {{ ha.c['divider-color'] }}"></span></td>
+          <td class="mono">{{ row.hex }}</td>
+          <td class="mono">{{ ratios(row.checks) }}</td>
         </tr>
         {%- endfor %}
       </table>

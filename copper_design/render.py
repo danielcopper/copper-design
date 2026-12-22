@@ -9,7 +9,7 @@ from typing import Any
 
 from jinja2 import Environment, PackageLoader, StrictUndefined, TemplateSyntaxError, select_autoescape
 
-from copper_design import herdr, material, palette, tokens, variants
+from copper_design import herdr, homeassistant, material, palette, tokens, variants
 
 type PerMode = Mapping[palette.Mode, str]
 """A path below the output root for each mode."""
@@ -38,12 +38,13 @@ OUTPUTS: tuple[tuple[PerMode, str, ModeExtraContext | None], ...] = (
 )
 """What `render` writes once per mode: each mode's path below the output root, the template and what else it gets."""
 
-type ExtraContext = Callable[[material.ColoursByMode], dict[str, Any]]
+type ExtraContext = Callable[[tokens.ColoursByMode], dict[str, Any]]
 """What a template rendered for both modes gets beside the modes' contexts, from both modes' colours."""
 
 KOTLIN = "ports/android/kotlin/dev/cupr/design"
 BOTH_MODES_OUTPUTS: tuple[tuple[str, str, ExtraContext | None], ...] = (
     ("ports/web/copper.css", "copper.css.j2", None),
+    ("ports/homeassistant/copper.yaml", "copper.yaml.j2", homeassistant.template_context),
     (f"{KOTLIN}/CopperColors.kt", "CopperColors.kt.j2", None),
     (f"{KOTLIN}/CopperColorScheme.kt", "CopperColorScheme.kt.j2", material.template_context),
 )
@@ -56,10 +57,8 @@ class RenderError(ValueError):
 def environment() -> Environment:
     """The templates shipped with the package; a name a template uses but the context lacks raises.
 
-    Autoescaping is on for the HTML, SVG and XML templates and off for the
-    JSON template, which writes every value through the ``tojson`` filter
-    instead (tests/test_render.py holds it to that), and for the CSS and Kotlin
-    templates, which write known identifiers, a version and colours.
+    The JSON and YAML templates quote values with ``tojson``. The CSS and Kotlin
+    templates write known identifiers, a version and colours.
     """
     env = Environment(
         loader=PackageLoader("copper_design", "templates"),
@@ -192,7 +191,7 @@ def outputs() -> dict[str, str]:
             text = render(env, template, mode_tokens, extra)
             _check_format(path, template, text)
             rendered[path] = text
-    colours: material.ColoursByMode = {mode: mode_tokens.colours for mode, mode_tokens in by_mode.items()}
+    colours: tokens.ColoursByMode = {mode: mode_tokens.colours for mode, mode_tokens in by_mode.items()}
     for path, template, extra in BOTH_MODES_OUTPUTS:
         values = both_modes_context(by_mode) | (extra(colours) if extra else {})
         text = render_template(env, template, "both modes", **values)
